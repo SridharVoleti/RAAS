@@ -87,6 +87,8 @@ export default function WidgetsPage() {
   const savedRangeRef    = useRef<Range | null>(null)
   const [imgToolbar, setImgToolbar] = useState<ImgToolbar | null>(null)
   const [isResizing, setIsResizing] = useState(false)
+  const [htmlMode, setHtmlMode] = useState(false)
+  const [htmlSource, setHtmlSource] = useState('')
 
   // Dialog-link popover: a link whose click opens a dialog with admin-defined text
   const [dialogLinkForm, setDialogLinkForm] = useState<{ label: string; title: string; text: string } | null>(null)
@@ -133,7 +135,23 @@ export default function WidgetsPage() {
     setShowForm(true)
   }
 
+  function toggleHtmlMode() {
+    if (!htmlMode) {
+      editorRef.current?.querySelectorAll('img').forEach(img => { img.style.outline = '' })
+      setImgToolbar(null)
+      setHtmlSource(editorRef.current?.innerHTML ?? '')
+    }
+    setHtmlMode(m => !m)
+  }
+
+  function handleHtmlSourceChange(value: string) {
+    setHtmlSource(value)
+    if (editorRef.current) editorRef.current.innerHTML = value
+    setForm(f => ({ ...f, content: value }))
+  }
+
   function cancelForm() {
+    setHtmlMode(false)
     setShowForm(false)
     setEditingId(null)
     setForm(EMPTY_FORM)
@@ -617,6 +635,12 @@ export default function WidgetsPage() {
                 <ToolBtn onClick={handleImageUrl} title="Insert image by URL">
                   <span className="text-[10px] font-mono">IMG</span>
                 </ToolBtn>
+
+                <div className="w-px h-4 bg-brand-border mx-1 flex-shrink-0" />
+
+                <ToolBtn onClick={toggleHtmlMode} title="Edit raw HTML source" active={htmlMode}>
+                  <span className="text-[10px] font-mono">&lt;/&gt; HTML</span>
+                </ToolBtn>
               </div>
 
               {/* Dialog-link form — define the text the dialog shows when the link is clicked */}
@@ -735,6 +759,14 @@ export default function WidgetsPage() {
                   />
                 )}
 
+                {htmlMode && (
+                  <textarea
+                    value={htmlSource}
+                    onChange={e => handleHtmlSourceChange(e.target.value)}
+                    spellCheck={false}
+                    className="w-full min-h-[300px] max-h-[450px] p-3 bg-brand-bg text-brand-body text-xs font-mono focus:outline-none"
+                  />
+                )}
                 <div
                   ref={editorRef}
                   contentEditable
@@ -743,6 +775,7 @@ export default function WidgetsPage() {
                   onClick={handleEditorClick}
                   onPaste={handlePaste}
                   className={[
+                    htmlMode ? 'hidden' : '',
                     'min-h-[200px] max-h-[450px] overflow-y-auto p-3 text-brand-body text-sm focus:outline-none',
                     '[&_h1]:text-brand-gold [&_h1]:text-xl [&_h1]:font-bold [&_h1]:mb-2 [&_h1]:mt-1',
                     '[&_h2]:text-brand-gold [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:mb-1.5 [&_h2]:mt-1',
